@@ -1,0 +1,27 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  skills:
+    name: Every SKILL.md has name + description frontmatter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate frontmatter
+        shell: python
+        run: |
+          import glob, re, sys
+          files = glob.glob("**/SKILL.md", recursive=True)
+          bad = []
+          for f in files:
+              t = open(f, encoding="utf-8").read()
+              m = re.match(r"---\n(.*?)\n---", t.replace("\r\n", "\n"), re.S)
+              if not m or not re.search(r"^name:\s*\S", m.group(1), re.M) or not re.search(r"^description:\s*\S", m.group(1), re.M):
+                  bad.append(f)
+          print(f"checked {len(files)} SKILL.md files")
+          if not files or bad:
+              print("missing/invalid frontmatter:", bad or "no SKILL.md found"); sys.exit(1)
